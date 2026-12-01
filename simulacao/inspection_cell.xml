@@ -1,0 +1,106 @@
+<mujoco model="xarm7_inspection_and_sorting_cell">
+  <include file="../vendor/mujoco_menagerie/ufactory_xarm7/xarm7.xml"/>
+  <!-- Resolve as malhas a partir desta cena, independente do diretório atual e
+       de o xarm7.xml usar "link1.stl" (original) ou "assets/link1.stl". -->
+  <compiler meshdir="../vendor/mujoco_menagerie/ufactory_xarm7/assets"/>
+
+  <option timestep="0.002" cone="elliptic" impratio="10"/>
+
+  <visual>
+    <headlight diffuse="0.65 0.65 0.65" ambient="0.35 0.35 0.35" specular="0.1 0.1 0.1"/>
+    <global azimuth="160" elevation="-30"/>
+    <rgba haze="0.12 0.18 0.24 1"/>
+    <scale framelength="0.6" framewidth="0.04"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.25 0.38 0.52" rgb2="0.02 0.03 0.05"
+             width="512" height="3072"/>
+    <texture type="2d" name="floor_texture" builtin="checker"
+             rgb1="0.22 0.25 0.28" rgb2="0.13 0.15 0.17"
+             width="300" height="300"/>
+    <material name="floor_material" texture="floor_texture" texrepeat="5 5" reflectance="0.15"/>
+  </asset>
+
+  <default>
+    <!-- Peças dinâmicas: atrito alto e contato com atrito torcional (condim 4)
+         para não girarem entre os dedos. -->
+    <default class="part">
+      <geom friction="1.0 0.02 0.0005" condim="4" solref="0.004 1" solimp="0.95 0.99 0.001"
+            density="400"/>
+    </default>
+    <!-- Marcações visuais (sem colisão). -->
+    <default class="mark">
+      <geom contype="0" conaffinity="0" group="1" mass="0"/>
+      <site group="1"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <light pos="0.2 -0.5 2.0" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" material="floor_material"/>
+
+    <!-- Bancada à frente do robô; o tampo fica em z=0.16 m. -->
+    <body name="bench" pos="0.58 0 0">
+      <geom name="bench_top" type="box" pos="0 0 0.13" size="0.43 0.55 0.03"
+            rgba="0.32 0.36 0.40 1" mass="0"/>
+      <geom name="leg_front_left" type="box" pos="-0.36 -0.46 0.06" size="0.025 0.025 0.06"
+            rgba="0.20 0.22 0.24 1" mass="0"/>
+      <geom name="leg_front_right" type="box" pos="-0.36 0.46 0.06" size="0.025 0.025 0.06"
+            rgba="0.20 0.22 0.24 1" mass="0"/>
+      <geom name="leg_back_left" type="box" pos="0.36 -0.46 0.06" size="0.025 0.025 0.06"
+            rgba="0.20 0.22 0.24 1" mass="0"/>
+      <geom name="leg_back_right" type="box" pos="0.36 0.46 0.06" size="0.025 0.025 0.06"
+            rgba="0.20 0.22 0.24 1" mass="0"/>
+
+      <!-- Área A (origem) e área B (destino): bandejas baixas, tampo em z=0.18 m.
+           Centros no mundo: A=(0.42, +0.22), B=(0.42, -0.22). -->
+      <geom name="origin_box" type="box" pos="-0.16 0.22 0.17" size="0.15 0.07 0.01"
+            rgba="0.12 0.38 0.72 1" mass="0"/>
+      <geom name="destination_box" type="box" pos="-0.16 -0.22 0.17" size="0.15 0.07 0.01"
+            rgba="0.12 0.58 0.34 1" mass="0"/>
+
+      <!-- Slots: 3 por bandeja, espaçados 10 cm em x. Os sites marcam o centro
+           de cada slot no tampo da bandeja e são lidos pelo script. -->
+      <site name="slot_A1" class="mark" pos="-0.26  0.22 0.181" type="box" size="0.03 0.03 0.0005" rgba="1 1 1 0.35"/>
+      <site name="slot_A2" class="mark" pos="-0.16  0.22 0.181" type="box" size="0.03 0.03 0.0005" rgba="1 1 1 0.35"/>
+      <site name="slot_A3" class="mark" pos="-0.06  0.22 0.181" type="box" size="0.03 0.03 0.0005" rgba="1 1 1 0.35"/>
+      <site name="slot_B1" class="mark" pos="-0.26 -0.22 0.181" type="box" size="0.03 0.03 0.0005" rgba="1 1 1 0.35"/>
+      <site name="slot_B2" class="mark" pos="-0.16 -0.22 0.181" type="box" size="0.03 0.03 0.0005" rgba="1 1 1 0.35"/>
+      <site name="slot_B3" class="mark" pos="-0.06 -0.22 0.181" type="box" size="0.03 0.03 0.0005" rgba="1 1 1 0.35"/>
+    </body>
+
+    <!-- Peças dinâmicas (corpo livre). 4 cm de largura no eixo de fechamento
+         da garra (y do mundo) e 6 cm de altura. -->
+    <body name="part_1" pos="0.32 0.22 0.211">
+      <freejoint name="part_1_free"/>
+      <geom name="part_1" class="part" type="box" size="0.02 0.02 0.03" rgba="0.85 0.55 0.12 1"/>
+    </body>
+    <body name="part_2" pos="0.42 0.22 0.211">
+      <freejoint name="part_2_free"/>
+      <geom name="part_2" class="part" type="cylinder" size="0.02 0.03" rgba="0.78 0.22 0.18 1"/>
+    </body>
+    <body name="part_3" pos="0.42 -0.22 0.211">
+      <freejoint name="part_3_free"/>
+      <geom name="part_3" class="part" type="box" size="0.018 0.02 0.03" rgba="0.55 0.35 0.80 1"/>
+    </body>
+
+    <!-- Alvo cartesiano (mocap). Pode ser arrastado no viewer: duplo clique para
+         selecionar e Ctrl + botão direito para mover. Não colide com nada. -->
+    <body name="target" mocap="true" pos="0.45 0 0.40">
+      <geom name="target_ball" class="mark" type="sphere" size="0.018" rgba="1 0.15 0.15 0.55"/>
+      <geom class="mark" type="cylinder" fromto="0 0 0  0 0 -0.05" size="0.003" rgba="1 0.15 0.15 0.55"/>
+    </body>
+  </worldbody>
+
+  <keyframe>
+    <!-- Repouso do braço (igual ao 'home' do Menagerie) + peças nos slots A1, A2 e B2. -->
+    <key name="cell_home"
+         qpos="0 -.247 0 .909 0 1.15644 0  0 0 0 0 0 0
+               0.32 0.22 0.211 1 0 0 0
+               0.42 0.22 0.211 1 0 0 0
+               0.42 -0.22 0.211 1 0 0 0"
+         ctrl="0 -.247 0 .909 0 1.15644 0 0"
+         mpos="0.45 0 0.40" mquat="1 0 0 0"/>
+  </keyframe>
+</mujoco>
